@@ -52,7 +52,7 @@ class $modify(MMPlay, PlayLayer) {
     };
 
     bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, dontCreateObjects)) return false;
+    if (!PlayLayer::init(level, dontCreateObjects)) return false;
         auto label = CCLabelBMFont::create("", "bigFont.fnt");
         label->setAnchorPoint({0.f, 1.f});
         label->setPosition({4.f, CCDirector::get()->getWinSize().height - 4.f});
