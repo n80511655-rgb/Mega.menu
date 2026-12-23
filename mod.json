@@ -1,0 +1,20 @@
+{
+  "geode": "6.1.0",
+  "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091", "ios": "2.2091" },
+  "id": "player.megamenu",
+  "name": "MegaMenu",
+  "version": "v1.0.0",
+  "developer": "player",
+  "description": "Чит-меню с безопасным режимом",
+  "settings": {
+    "noclip": { "type": "bool", "name": "Noclip (бессмертие)", "default": false },
+    "speed": { "type": "float", "name": "Спидхак", "default": 1.0, "min": 0.1, "max": 5.0, "control": { "slider": true } },
+    "jumphack": { "type": "bool", "name": "Прыжок в воздухе", "default": false },
+    "hitboxes": { "type": "bool", "name": "Показывать хитбоксы", "default": false },
+    "hide-player": { "type": "bool", "name": "Скрыть игрока", "default": false },
+    "no-death-effect": { "type": "bool", "name": "Без эффекта смерти", "default": false },
+    "no-shake": { "type": "bool", "name": "Без тряски камеры", "default": false },
+    "unlock-icons": { "type": "bool", "name": "Все иконки и цвета", "default": false },
+    "info-label": { "type": "bool", "name": "Инфо на экране", "default": true }
+  }
+}
