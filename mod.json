@@ -2,19 +2,25 @@
   "geode": "6.1.0",
   "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091", "ios": "2.2091" },
   "id": "player.megamenu",
-  "name": "MegaMenu",
-  "version": "v1.0.1",
+  "name": "NUR.XACK",
+  "version": "v3.1.0",
   "developer": "player",
   "description": "Cheat menu with safe mode",
   "settings": {
     "noclip": { "type": "bool", "name": "Noclip", "default": false },
-    "speed": { "type": "float", "name": "Speedhack", "default": 1.0, "min": 0.1, "max": 5.0, "control": { "slider": true } },
+    "speed": { "type": "float", "name": "Speedhack", "default": 1.0, "min": 0.1, "max": 5.0 },
     "jumphack": { "type": "bool", "name": "Jump Hack", "default": false },
     "hitboxes": { "type": "bool", "name": "Show Hitboxes", "default": false },
     "hide-player": { "type": "bool", "name": "Hide Player", "default": false },
     "no-death-effect": { "type": "bool", "name": "No Death Effect", "default": false },
     "no-shake": { "type": "bool", "name": "No Camera Shake", "default": false },
     "unlock-icons": { "type": "bool", "name": "Unlock All Icons", "default": false },
-    "info-label": { "type": "bool", "name": "Info Label", "default": true }
+    "info-label": { "type": "bool", "name": "Info Label", "default": true },
+    "no-spikes": { "type": "bool", "name": "No Spikes", "default": false },
+    "auto-practice": { "type": "bool", "name": "Auto Practice Mode", "default": false },
+    "hide-attempts": { "type": "bool", "name": "Hide Attempts", "default": false },
+    "hide-progress": { "type": "bool", "name": "Hide Progress Bar", "default": false },
+    "click-counter": { "type": "bool", "name": "Click Counter", "default": false },
+    "no-wave-trail": { "type": "bool", "name": "No Wave Trail", "default": false }
   }
 }
