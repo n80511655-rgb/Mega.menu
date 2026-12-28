@@ -13,7 +13,7 @@ using namespace geode::prelude;
 
 static bool on(char const* key) { return Mod::get()->getSettingValue<bool>(key); }
 static float speed() { return static_cast<float>(Mod::get()->getSettingValue<double>("speed")); }
-static bool cheating() { return on("noclip") || on("no-spikes") || on("jumphack") || on("hitboxes") || speed() != 1.f; }
+static bool cheating() { return on("instant-complete") || on("noclip") || on("no-spikes") || on("jumphack") || on("hitboxes") || speed() != 1.f; }
 
 class ChestPopup : public geode::Popup {
 protected:
@@ -204,6 +204,7 @@ protected:
         auto button = CCMenuItemExt::createSpriteExtra(sprite,
             [this, stat, amount](CCMenuItemSpriteExtra*) {
                 GameStatsManager::sharedState()->incrementStat(stat, amount);
+                GameManager::get()->save();
                 this->refresh();
             });
         button->setPosition({x, 45.f});
@@ -213,6 +214,64 @@ protected:
 public:
     static BonusPopup* create() {
         auto popup = new BonusPopup();
+        if (popup->init()) {
+            popup->autorelease();
+            return popup;
+        }
+        delete popup;
+        return nullptr;
+    }
+};
+
+static void applyFps() {
+    int fps = static_cast<int>(Mod::get()->getSavedValue<int>("fps", 0));
+    if (fps > 0) CCDirector::get()->setAnimationInterval(1.0 / fps);
+}
+
+class FpsPopup : public geode::Popup {
+protected:
+    TextInput* m_input = nullptr;
+    CCLabelBMFont* m_status = nullptr;
+
+    bool init() override {
+        if (!Popup::init(260.f, 170.f, "square02b_001.png")) return false;
+        m_bgSprite->setColor({38, 16, 78});
+        this->setTitle("FPS", "goldFont.fnt", .8f);
+
+        m_input = TextInput::create(140.f, "30 - 360");
+        m_input->setCommonFilter(CommonFilter::Uint);
+        m_input->setPosition({130.f, 105.f});
+        m_mainLayer->addChild(m_input);
+
+        int fps = Mod::get()->getSavedValue<int>("fps", 0);
+        m_status = CCLabelBMFont::create(
+            fps ? fmt::format("Now: {}", fps).c_str() : "Now: game default", "bigFont.fnt");
+        m_status->setScale(.45f);
+        m_status->setPosition({130.f, 70.f});
+        m_mainLayer->addChild(m_status);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        m_mainLayer->addChild(menu, 10);
+        auto button = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("Set"),
+            [this](CCMenuItemSpriteExtra*) {
+                int value = numFromString<int>(m_input->getString()).unwrapOr(0);
+                if (value < 30 || value > 360) {
+                    m_status->setString("Only 30 - 360");
+                    return;
+                }
+                Mod::get()->setSavedValue<int>("fps", value);
+                applyFps();
+                m_status->setString(fmt::format("Now: {}", value).c_str());
+            });
+        button->setPosition({130.f, 32.f});
+        menu->addChild(button);
+        return true;
+    }
+
+public:
+    static FpsPopup* create() {
+        auto popup = new FpsPopup();
         if (popup->init()) {
             popup->autorelease();
             return popup;
@@ -247,12 +306,14 @@ protected:
             {"no-death-effect", "No Death FX"}, {"no-shake", "No Shake"},
             {"hide-attempts", "Hide Attempts"}, {"hide-progress", "Hide Progress"},
             {"info-label", "Info Label"}, {"click-counter", "Click Counter"},
-            {"unlock-icons", "Unlock Icons"}, {"no-wave-trail", "No Wave Trail"}
+            {"unlock-icons", "Unlock Icons"}, {"no-wave-trail", "No Wave Trail"},
+            {"solid-wave", "Solid Wave"}, {"total-attempts", "Total Attempts"},
+            {"instant-complete", "Instant Complete"}
         };
         int i = 0;
         for (auto [key, name] : items) {
-            float x = i % 2 ? 245.f : 35.f;
-            float y = 232.f - (i / 2) * 28.f;
+            float x = 28.f + (i % 3) * 142.f;
+            float y = 232.f - (i / 3) * 28.f;
             auto toggle = CCMenuItemExt::createTogglerWithStandardSprites(.65f,
                 [key](CCMenuItemToggler* t) {
                     Mod::get()->setSettingValue<bool>(key, !t->isToggled());
@@ -263,8 +324,8 @@ protected:
 
             auto label = CCLabelBMFont::create(name, "bigFont.fnt");
             label->setAnchorPoint({0.f, .5f});
-            label->setScale(.42f);
-            label->setColor(i % 2 ? ccColor3B{80, 220, 255} : ccColor3B{255, 205, 60});
+            label->limitLabelWidth(105.f, .38f, .1f);
+            label->setColor(i % 3 == 1 ? ccColor3B{80, 220, 255} : ccColor3B{255, 205, 60});
             label->setPosition({x + 18.f, y});
             m_mainLayer->addChild(label);
             i++;
@@ -277,6 +338,13 @@ protected:
         this->addSpeedButton(menu, "-", 130.f, -.1);
         this->addSpeedButton(menu, "+", 310.f, .1);
         this->changeSpeed(0.0);
+
+        auto fpsSprite = ButtonSprite::create("FPS");
+        fpsSprite->setScale(.55f);
+        auto fpsButton = CCMenuItemExt::createSpriteExtra(fpsSprite,
+            [](CCMenuItemSpriteExtra*) { FpsPopup::create()->show(); });
+        fpsButton->setPosition({60.f, 263.f});
+        menu->addChild(fpsButton);
 
         auto wave = ButtonSprite::create("Skins");
         wave->setScale(.6f);
@@ -333,6 +401,7 @@ static CCMenuItemSpriteExtra* menuButton(CCObject* target, SEL_MenuHandler handl
 class $modify(MMMenu, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
+        applyFps();
         if (auto menu = this->getChildByID("bottom-menu")) {
             menu->addChild(menuButton(this, menu_selector(MMMenu::onMega)));
             menu->updateLayout();
@@ -365,6 +434,8 @@ class $modify(MMPlay, PlayLayer) {
         int frames = 0;
         int badFrames = 0;
         bool hitNow = false;
+        bool instantDone = false;
+        float frameTime = 0.f;
         CCLabelBMFont* label = nullptr;
     };
 
@@ -377,6 +448,7 @@ class $modify(MMPlay, PlayLayer) {
         label->setOpacity(180);
         m_uiLayer->addChild(label, 100);
         m_fields->label = label;
+        applyFps();
         label->setColor({255, 215, 90});
         if (on("auto-practice")) this->togglePracticeMode(true);
         return true;
@@ -389,6 +461,7 @@ class $modify(MMPlay, PlayLayer) {
         m_fields->frames = 0;
         m_fields->badFrames = 0;
         m_fields->hitNow = false;
+        m_fields->instantDone = false;
         PlayLayer::resetLevel();
     }
 
@@ -422,6 +495,21 @@ class $modify(MMPlay, PlayLayer) {
             if (m_player1 && m_player1->m_waveTrail) m_player1->m_waveTrail->setVisible(false);
             if (m_player2 && m_player2->m_waveTrail) m_player2->m_waveTrail->setVisible(false);
         }
+        if (on("solid-wave")) {
+            if (m_player1 && m_player1->m_waveTrail) m_player1->m_waveTrail->m_isSolid = true;
+            if (m_player2 && m_player2->m_waveTrail) m_player2->m_waveTrail->m_isSolid = true;
+        }
+        if (on("total-attempts") && m_attemptLabel && m_level) {
+            m_attemptLabel->setString(
+                fmt::format("Attempt {}", m_level->m_attempts.value()).c_str());
+        }
+        // один раз за попытку, прогресс не засчитывается
+        if (on("instant-complete") && !m_hasCompletedLevel && !f->instantDone && f->frames > 30) {
+            f->instantDone = true;
+            f->tainted = true;
+            this->levelComplete();
+            return;
+        }
         bool hide = on("hide-player");
         if (hide || f->hidden) {
             if (m_player1) m_player1->setVisible(!hide);
@@ -438,73 +526,6 @@ class $modify(MMPlay, PlayLayer) {
                 text += fmt::format(" | acc {:.2f}%", 100.0 * (f->frames - f->badFrames) / f->frames);
                 f->label->setString(text.c_str());
             }
-            if (on("click-counter")) {
-                std::string text = f->label->getString();
-                text += fmt::format(" | clicks {}", f->clicks);
-                f->label->setString(text.c_str());
-            }
-        }
-    }
-
-    void destroyPlayer(PlayerObject* player, GameObject* object) {
-        if (object != m_anticheatSpike && on("noclip")) {
-            m_fields->tainted = true;
-            m_fields->noclipHits++;
-            m_fields->hitNow = true;
-            return;
-        }
-        if (on("no-spikes") && object && object != m_anticheatSpike &&
-            (object->m_objectType == GameObjectType::Hazard ||
-             object->m_objectType == GameObjectType::AnimatedHazard)) {
-            m_fields->tainted = true;
-            m_fields->hitNow = true;
-            return;
-        }
-        bool wasTest = m_isTestMode;
-        if (m_fields->tainted) m_isTestMode = true;
-        PlayLayer::destroyPlayer(player, object);
-        m_isTestMode = wasTest;
-    }
-
-    void countClick() { m_fields->clicks++; }
-
-    void levelComplete() {
-        bool wasTest = m_isTestMode;
-        if (m_fields->tainted || cheating()) m_isTestMode = true;
-        PlayLayer::levelComplete();
-        m_isTestMode = wasTest;
-    }
-};
-
-class $modify(PlayerObject) {
-    void playDeathEffect() {
-        if (!on("no-death-effect")) PlayerObject::playDeathEffect();
-    }
-};
-
-class $modify(GJBaseGameLayer) {
-    void handleButton(bool down, int button, bool isPlayer1) {
-        GJBaseGameLayer::handleButton(down, button, isPlayer1);
-        auto play = PlayLayer::get();
-        if (down && play && static_cast<GJBaseGameLayer*>(play) == this)
-            static_cast<MMPlay*>(play)->countClick();
-    }
-    void shakeCamera(float duration, float strength, float interval) {
-        if (!on("no-shake")) GJBaseGameLayer::shakeCamera(duration, strength, interval);
-    }
-};
-
-class $modify(GameManager) {
-    bool isIconUnlocked(int id, IconType type) {
-        return on("unlock-icons") || GameManager::isIconUnlocked(id, type);
-    }
-    bool isColorUnlocked(int id, UnlockType type) {
-        return on("unlock-icons") || GameManager::isColorUnlocked(id, type);
-    }
-};
-
-class $modify(CCScheduler) {
-    void update(float dt) {
-        CCScheduler::update(PlayLayer::get() ? dt * speed() : dt);
-    }
-};
+            {
+                float frame = CCDirector::get()->getDeltaTime();
+     
