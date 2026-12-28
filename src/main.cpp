@@ -204,7 +204,7 @@ protected:
         auto button = CCMenuItemExt::createSpriteExtra(sprite,
             [this, stat, amount](CCMenuItemSpriteExtra*) {
                 GameStatsManager::sharedState()->incrementStat(stat, amount);
-                GameManager::get()->save();
+                GameManager::get()->save(false);
                 this->refresh();
             });
         button->setPosition({x, 45.f});
