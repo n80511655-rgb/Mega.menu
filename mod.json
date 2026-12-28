@@ -3,7 +3,7 @@
   "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091", "ios": "2.2091" },
   "id": "player.megamenu",
   "name": "NUR.XACK",
-  "version": "v3.1.0",
+  "version": "v3.3.0",
   "developer": "player",
   "description": "Cheat menu with safe mode",
   "settings": {
@@ -21,6 +21,9 @@
     "hide-attempts": { "type": "bool", "name": "Hide Attempts", "default": false },
     "hide-progress": { "type": "bool", "name": "Hide Progress Bar", "default": false },
     "click-counter": { "type": "bool", "name": "Click Counter", "default": false },
-    "no-wave-trail": { "type": "bool", "name": "No Wave Trail", "default": false }
+    "no-wave-trail": { "type": "bool", "name": "No Wave Trail", "default": false },
+    "solid-wave": { "type": "bool", "name": "Solid Wave Trail", "default": false },
+    "total-attempts": { "type": "bool", "name": "Show Total Attempts", "default": false },
+    "instant-complete": { "type": "bool", "name": "Instant Complete", "default": false }
   }
 }
