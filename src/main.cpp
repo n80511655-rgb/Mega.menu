@@ -529,3 +529,80 @@ class $modify(MMPlay, PlayLayer) {
             {
                 float frame = CCDirector::get()->getDeltaTime();
      
+                if (frame > 0.f) {
+                    f->frameTime = f->frameTime > 0.f ? f->frameTime * .95f + frame * .05f : frame;
+                    std::string text = f->label->getString();
+                    text += fmt::format(" | fps {:.0f}", 1.f / f->frameTime);
+                    f->label->setString(text.c_str());
+                }
+            }
+            if (on("click-counter")) {
+                std::string text = f->label->getString();
+                text += fmt::format(" | clicks {}", f->clicks);
+                f->label->setString(text.c_str());
+            }
+        }
+    }
+
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        if (object != m_anticheatSpike && on("noclip")) {
+            m_fields->tainted = true;
+            m_fields->noclipHits++;
+            m_fields->hitNow = true;
+            return;
+        }
+        if (on("no-spikes") && object && object != m_anticheatSpike &&
+            (object->m_objectType == GameObjectType::Hazard ||
+             object->m_objectType == GameObjectType::AnimatedHazard)) {
+            m_fields->tainted = true;
+            m_fields->hitNow = true;
+            return;
+        }
+        bool wasTest = m_isTestMode;
+        if (m_fields->tainted) m_isTestMode = true;
+        PlayLayer::destroyPlayer(player, object);
+        m_isTestMode = wasTest;
+    }
+
+    void countClick() { m_fields->clicks++; }
+
+    void levelComplete() {
+        bool wasTest = m_isTestMode;
+        if (m_fields->tainted || cheating()) m_isTestMode = true;
+        PlayLayer::levelComplete();
+        m_isTestMode = wasTest;
+    }
+};
+
+class $modify(PlayerObject) {
+    void playDeathEffect() {
+        if (!on("no-death-effect")) PlayerObject::playDeathEffect();
+    }
+};
+
+class $modify(GJBaseGameLayer) {
+    void handleButton(bool down, int button, bool isPlayer1) {
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
+        auto play = PlayLayer::get();
+        if (down && play && static_cast<GJBaseGameLayer*>(play) == this)
+            static_cast<MMPlay*>(play)->countClick();
+    }
+    void shakeCamera(float duration, float strength, float interval) {
+        if (!on("no-shake")) GJBaseGameLayer::shakeCamera(duration, strength, interval);
+    }
+};
+
+class $modify(GameManager) {
+    bool isIconUnlocked(int id, IconType type) {
+        return on("unlock-icons") || GameManager::isIconUnlocked(id, type);
+    }
+    bool isColorUnlocked(int id, UnlockType type) {
+        return on("unlock-icons") || GameManager::isColorUnlocked(id, type);
+    }
+};
+
+class $modify(CCScheduler) {
+    void update(float dt) {
+        CCScheduler::update(PlayLayer::get() ? dt * speed() : dt);
+    }
+};
